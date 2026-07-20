@@ -1,0 +1,2488 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Periodic Table — Interactive Learning</title>
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/9809/9809521.png" type="image/png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        :root {
+            --bg: #06060e;
+            --card: #0e0e1a;
+            --border: #1a1a30;
+            --nonmetal: #00e5ff;
+            --noble: #e040fb;
+            --alkali: #ff5252;
+            --alkaline: #ff9100;
+            --transition: #448aff;
+            --post-trans: #69f0ae;
+            --metalloid: #ffd740;
+            --halogen: #7c4dff;
+            --lanthanide: #64ffda;
+            --actinide: #ff6e40;
+            --trend-down: #00e676;
+            --trend-across: #ff4081;
+            --trend-both: #ffab00;
+
+            /* Sizing variables for scaling and readability */
+            --cell-size: 70px;
+            --label-col-width: 32px;
+            --label-row-height: 28px;
+        }
+
+        @media(max-width:768px) {
+
+            .main {
+                padding: 8px;
+            }
+
+            .pt-grid {
+                padding: 20px;
+            }
+
+            .legend {
+                gap: 8px;
+            }
+
+            :root {
+                --cell-size: 42px;
+                --label-col-width: 20px;
+                --label-row-height: 18px;
+            }
+
+            .el-cell .el-sym {
+                font-size: 14px;
+            }
+
+            .el-cell .el-name {
+                font-size: 6px;
+            }
+
+            .el-cell .z-num {
+                font-size: 7px;
+            }
+
+            .el-popup {
+                width: 90vw;
+                padding: 20px;
+                max-height: 85vh;
+                overflow-y: auto;
+            }
+
+            .popup-sym {
+                font-size: 28px;
+            }
+
+            .dial {
+                width: 52px;
+            }
+
+            .main {
+                margin-left: 56px;
+            }
+
+            .dial-lbl {
+                font-size: 7px;
+            }
+
+            .table-wrap {
+                overflow-x: auto;
+                overflow-y: hidden;
+            }
+
+        }
+
+        html {
+            scrollbar-width: thin;
+            scrollbar-color: #1a1a30 #06060e
+        }
+
+        body {
+            background: radial-gradient(ellipse at 15% 40%, rgba(0, 229, 255, .04) 0%, transparent 50%),
+                radial-gradient(ellipse at 85% 60%, rgba(224, 64, 251, .04) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 90%, rgba(255, 110, 64, .03) 0%, transparent 40%),
+                var(--bg);
+            color: #ccc;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+            overflow: auto;
+            user-select: none;
+        }
+
+        /* ── Dial ── */
+        .dial {
+            position: fixed;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 72px;
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 12px 0;
+            gap: 0;
+        }
+
+        .dial-mode {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 10px 6px;
+            border-radius: 8px;
+            transition: all .3s;
+            position: relative;
+        }
+
+        .dial-mode:hover {
+            background: rgba(255, 255, 255, .03)
+        }
+
+        .dial-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 2px solid #333;
+            transition: all .4s cubic-bezier(.4, 0, .2, 1);
+        }
+
+        .dial-mode.active .dial-dot {
+            border-color: var(--nonmetal);
+            background: var(--nonmetal);
+            box-shadow: 0 0 12px var(--nonmetal), 0 0 24px rgba(0, 229, 255, .3);
+        }
+
+        .dial-lbl {
+            font-size: 8px;
+            letter-spacing: .8px;
+            text-transform: uppercase;
+            color: #444;
+            transition: color .3s;
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        .dial-mode.active .dial-lbl {
+            color: var(--nonmetal)
+        }
+
+        .dial-line {
+            width: 2px;
+            height: 18px;
+            background: #1a1a2e;
+            border-radius: 1px
+        }
+
+        /* ── Main ── */
+        .main {
+            margin-left: 78px;
+            margin-right: 0;
+            padding: 12px;
+            position: relative;
+            transition: margin-right .38s cubic-bezier(.4, 0, .2, 1);
+        }
+
+        /* ── Filter Bar (Mode 2) ── */
+        .filter-bar {
+            display: none;
+            margin: 0 auto 14px auto;
+            padding: 16px 20px;
+            background: rgba(14, 14, 26, .8);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            backdrop-filter: blur(8px);
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .filter-bar.show {
+            display: flex
+        }
+
+        .cat-btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 1px solid #2a2a40;
+            background: transparent;
+            color: #888;
+            font-family: inherit;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all .25s;
+            letter-spacing: .5px;
+        }
+
+        .cat-btn:hover {
+            border-color: #444;
+            color: #bbb
+        }
+
+        .cat-btn.active-down {
+            border-color: var(--trend-down);
+            color: var(--trend-down);
+            box-shadow: 0 0 10px rgba(0, 230, 118, .15)
+        }
+
+        .cat-btn.active-across {
+            border-color: var(--trend-across);
+            color: var(--trend-across);
+            box-shadow: 0 0 10px rgba(255, 64, 129, .15)
+        }
+
+        .cat-btn.active-both {
+            border-color: var(--trend-both);
+            color: var(--trend-both);
+            box-shadow: 0 0 10px rgba(255, 171, 0, .15)
+        }
+
+        .prop-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-left: 8px
+        }
+
+        .prop-chip {
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, .04);
+            color: #666;
+            border: 1px solid transparent;
+            transition: all .2s;
+        }
+
+        .prop-chip:hover {
+            color: #aaa;
+            background: rgba(255, 255, 255, .07)
+        }
+
+        .prop-chip.sel-down {
+            color: var(--trend-down);
+            border-color: rgba(0, 230, 118, .3);
+            background: rgba(0, 230, 118, .08)
+        }
+
+        .prop-chip.sel-across {
+            color: var(--trend-across);
+            border-color: rgba(255, 64, 129, .3);
+            background: rgba(255, 64, 129, .08)
+        }
+
+        .prop-chip.sel-both {
+            color: var(--trend-both);
+            border-color: rgba(255, 171, 0, .3);
+            background: rgba(255, 171, 0, .08)
+        }
+
+        .trend-info {
+            margin-left: auto;
+            font-size: 12px;
+            color: #555;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .trend-arrow {
+            display: inline-block;
+            width: 50px;
+            height: 20px;
+            border-radius: 3px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .trend-arrow.down {
+            background: linear-gradient(90deg, rgba(0, 230, 118, .05), rgba(0, 230, 118, .5))
+        }
+
+        .trend-arrow.across {
+            background: linear-gradient(90deg, rgba(255, 64, 129, .05), rgba(255, 64, 129, .5))
+        }
+
+        .trend-arrow.both {
+            background: linear-gradient(135deg, rgba(255, 171, 0, .05), rgba(255, 171, 0, .5))
+        }
+
+        /* ── Periodic Table Grid ── */
+        .table-wrap {
+            position: relative;
+            width: 100%;
+            min-height: 600px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            overflow: hidden;
+            margin: 0 auto;
+        }
+
+        .pt-grid {
+            display: grid;
+            grid-template-columns: var(--label-col-width) repeat(18, var(--cell-size));
+            grid-template-rows: var(--label-row-height) repeat(7, var(--cell-size)) 18px repeat(2, var(--cell-size)) var(--label-row-height);
+            gap: 3px;
+            padding: 30px;
+            transform-origin: top left;
+            transition: transform 0.1s ease-out;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .lbl {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            color: #5a5a7d;
+            font-weight: 600;
+            letter-spacing: .5px;
+        }
+
+        .lbl-group {
+            font-family: inherit;
+            font-size: 10px;
+            color: #5a5a7d;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            border-radius: 4px;
+            padding: 2px 4px;
+        }
+
+        .lbl-group:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 0 6px rgba(255, 255, 255, 0.1);
+        }
+
+        .lbl-group.active {
+            color: var(--nonmetal);
+            background: rgba(0, 229, 255, 0.12);
+            box-shadow: 0 0 8px rgba(0, 229, 255, 0.3);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            font-weight: bold;
+        }
+
+        .lbl-period {
+            font-family: inherit;
+            font-size: 10px;
+            color: #5a5a7d;
+        }
+
+        .lbl-block {
+            font-family: inherit;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .lbl-block.s {
+            color: var(--alkali);
+            grid-column: 2/4
+        }
+
+        .lbl-block.p {
+            color: var(--halogen);
+            grid-column: 14/20
+        }
+
+        .lbl-block.d {
+            color: var(--transition);
+            grid-column: 5/14
+        }
+
+        .lbl-block.f {
+            color: var(--lanthanide);
+            grid-column: 5/20
+        }
+
+        .placeholder-cell {
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            color: #444;
+            border: 1px dashed #1a1a2e;
+            cursor: default;
+        }
+
+        /* ── Element Cell ── */
+        .el-cell {
+            position: relative;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: transform .18s, box-shadow .18s, border-color .18s, background .3s;
+            border: 1px solid transparent;
+            overflow: hidden;
+        }
+
+        .el-cell::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 4px;
+            opacity: 0;
+            transition: opacity .3s;
+            pointer-events: none;
+        }
+
+        .el-cell:hover {
+            transform: scale(1.18);
+            z-index: 50
+        }
+
+        .el-cell:hover::before {
+            opacity: 1
+        }
+
+        .el-cell .z-num {
+            font-size: 10px;
+            opacity: .6;
+            line-height: 1;
+            position: absolute;
+            top: 4px;
+            left: 5px;
+            font-weight: 500;
+        }
+
+        .el-cell .el-sym {
+            font-size: 20px;
+            font-weight: 700;
+            line-height: 1.1;
+            font-family: inherit;
+        }
+
+        .el-cell .el-name {
+            font-size: 9px;
+            opacity: .6;
+            line-height: 1;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            max-width: 95%;
+            font-weight: 400;
+            color: #eee;
+        }
+
+        /* Type colors */
+        .t-0 {
+            color: var(--nonmetal);
+            background: rgba(0, 229, 255, .06);
+            border-color: rgba(0, 229, 255, .18)
+        }
+
+        .t-0::before {
+            box-shadow: 0 0 16px rgba(0, 229, 255, .25);
+            border: 1px solid rgba(0, 229, 255, .4)
+        }
+
+        .t-0:hover {
+            border-color: rgba(0, 229, 255, .6);
+            box-shadow: 0 0 20px rgba(0, 229, 255, .2)
+        }
+
+        .t-1 {
+            color: var(--noble);
+            background: rgba(224, 64, 251, .06);
+            border-color: rgba(224, 64, 251, .18)
+        }
+
+        .t-1::before {
+            box-shadow: 0 0 16px rgba(224, 64, 251, .25);
+            border: 1px solid rgba(224, 64, 251, .4)
+        }
+
+        .t-1:hover {
+            border-color: rgba(224, 64, 251, .6);
+            box-shadow: 0 0 20px rgba(224, 64, 251, .2)
+        }
+
+        .t-2 {
+            color: var(--alkali);
+            background: rgba(255, 82, 82, .06);
+            border-color: rgba(255, 82, 82, .18)
+        }
+
+        .t-2::before {
+            box-shadow: 0 0 16px rgba(255, 82, 82, .25);
+            border: 1px solid rgba(255, 82, 82, .4)
+        }
+
+        .t-2:hover {
+            border-color: rgba(255, 82, 82, .6);
+            box-shadow: 0 0 20px rgba(255, 82, 82, .2)
+        }
+
+        .t-3 {
+            color: var(--alkaline);
+            background: rgba(255, 145, 0, .06);
+            border-color: rgba(255, 145, 0, .18)
+        }
+
+        .t-3::before {
+            box-shadow: 0 0 16px rgba(255, 145, 0, .25);
+            border: 1px solid rgba(255, 145, 0, .4)
+        }
+
+        .t-3:hover {
+            border-color: rgba(255, 145, 0, .6);
+            box-shadow: 0 0 20px rgba(255, 145, 0, .2)
+        }
+
+        .t-4 {
+            color: var(--transition);
+            background: rgba(68, 138, 255, .06);
+            border-color: rgba(68, 138, 255, .18)
+        }
+
+        .t-4::before {
+            box-shadow: 0 0 16px rgba(68, 138, 255, .25);
+            border: 1px solid rgba(68, 138, 255, .4)
+        }
+
+        .t-4:hover {
+            border-color: rgba(68, 138, 255, .6);
+            box-shadow: 0 0 20px rgba(68, 138, 255, .2)
+        }
+
+        .t-5 {
+            color: var(--post-trans);
+            background: rgba(105, 240, 174, .06);
+            border-color: rgba(105, 240, 174, .18)
+        }
+
+        .t-5::before {
+            box-shadow: 0 0 16px rgba(105, 240, 174, .25);
+            border: 1px solid rgba(105, 240, 174, .4)
+        }
+
+        .t-5:hover {
+            border-color: rgba(105, 240, 174, .6);
+            box-shadow: 0 0 20px rgba(105, 240, 174, .2)
+        }
+
+        .t-6 {
+            color: var(--metalloid);
+            background: rgba(255, 215, 64, .06);
+            border-color: rgba(255, 215, 64, .18)
+        }
+
+        .t-6::before {
+            box-shadow: 0 0 16px rgba(255, 215, 64, .25);
+            border: 1px solid rgba(255, 215, 64, .4)
+        }
+
+        .t-6:hover {
+            border-color: rgba(255, 215, 64, .6);
+            box-shadow: 0 0 20px rgba(255, 215, 64, .2)
+        }
+
+        .t-7 {
+            color: var(--halogen);
+            background: rgba(124, 77, 255, .06);
+            border-color: rgba(124, 77, 255, .18)
+        }
+
+        .t-7::before {
+            box-shadow: 0 0 16px rgba(124, 77, 255, .25);
+            border: 1px solid rgba(124, 77, 255, .4)
+        }
+
+        .t-7:hover {
+            border-color: rgba(124, 77, 255, .6);
+            box-shadow: 0 0 20px rgba(124, 77, 255, .2)
+        }
+
+        .t-8 {
+            color: var(--lanthanide);
+            background: rgba(100, 255, 218, .06);
+            border-color: rgba(100, 255, 218, .18)
+        }
+
+        .t-8::before {
+            box-shadow: 0 0 16px rgba(100, 255, 218, .25);
+            border: 1px solid rgba(100, 255, 218, .4)
+        }
+
+        .t-8:hover {
+            border-color: rgba(100, 255, 218, .6);
+            box-shadow: 0 0 20px rgba(100, 255, 218, .2)
+        }
+
+        .t-9 {
+            color: var(--actinide);
+            background: rgba(255, 110, 64, .06);
+            border-color: rgba(255, 110, 64, .18)
+        }
+
+        .t-9::before {
+            box-shadow: 0 0 16px rgba(255, 110, 64, .25);
+            border: 1px solid rgba(255, 110, 64, .4)
+        }
+
+        .t-9:hover {
+            border-color: rgba(255, 110, 64, .6);
+            box-shadow: 0 0 20px rgba(255, 110, 64, .2)
+        }
+
+        /* ── Trend overlay (Mode 2) ── */
+        .trend-overlay {
+            position: absolute;
+            inset: 0;
+            border-radius: 4px;
+            pointer-events: none;
+            transition: opacity .4s;
+            opacity: 0;
+        }
+
+        .el-cell.show-trend .trend-overlay {
+            opacity: 1
+        }
+
+        .el-cell.show-trend .el-sym {
+            position: relative;
+            z-index: 2;
+            text-shadow: 0 0 4px rgba(0, 0, 0, .8)
+        }
+
+        .el-cell.show-trend .z-num {
+            position: relative;
+            z-index: 2
+        }
+
+        .el-cell.show-trend .el-name {
+            display: none
+        }
+
+        /* ── Trends mode (Mode 2) ── */
+        .mode-trends .el-cell {
+            color: #666 !important;
+            background: rgba(255, 255, 255, 0.02) !important;
+            border-color: rgba(255, 255, 255, 0.05) !important;
+            box-shadow: none !important;
+        }
+
+        .mode-trends .el-cell .el-sym {
+            font-size: 21px;
+        }
+
+        .mode-trends .el-cell .z-num {
+            font-size: 12px;
+        }
+
+        .mode-trends .el-cell::before {
+            display: none !important;
+        }
+
+        .mode-trends .el-cell.show-trend {
+            color: #fff !important;
+            border-color: rgba(255, 255, 255, 0.15) !important;
+        }
+
+        /* ── Acronym mode (Mode 3) ── */
+        .el-cell .acro-word {
+            display: none;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.2;
+            text-align: center;
+            color: #fff;
+            word-break: break-word;
+            max-width: 95%;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+        }
+
+        .el-cell .acro-sym {
+            display: none;
+            font-size: 12px;
+            opacity: .6;
+            margin-top: 2px;
+            font-weight: 500;
+        }
+
+        .mode-acronym .el-cell .el-sym,
+        .mode-acronym .el-cell .el-name,
+        .mode-acronym .el-cell .z-num {
+            display: none
+        }
+
+        .mode-acronym .el-cell .acro-word {
+            display: block
+        }
+
+        .mode-acronym .el-cell .acro-sym {
+            display: block
+        }
+
+        .mode-acronym .el-cell.no-acro .acro-word {
+            display: none
+        }
+
+        .mode-acronym .el-cell.no-acro .acro-sym {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            opacity: .12;
+        }
+
+        .mode-acronym .el-cell:hover .acro-word,
+        .mode-acronym .el-cell:hover .acro-sym {
+            opacity: 1
+        }
+
+        /* ── Trend Min/Max Highlight ── */
+        .el-cell.trend-max {
+            transform: scale(1.15) !important;
+            z-index: 100;
+            box-shadow: 0 0 25px rgba(255, 255, 255, 0.5) !important;
+            border-color: #fff !important;
+        }
+
+        .el-cell.trend-max::after {
+            content: "MAX";
+            position: absolute;
+            top: 0px;
+            right: 0px;
+            background: #fff;
+            color: #000;
+            font-size: 8px;
+            font-weight: 800;
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        .el-cell.trend-min {
+            background: transparent !important;
+            border: 2px solid #fff !important;
+            opacity: 1 !important;
+            transform: scale(0.95) !important;
+            box-shadow: none !important;
+        }
+
+        .el-cell.trend-min::after {
+            content: "MIN";
+            position: absolute;
+            top: 0px;
+            right: 0px;
+            background: #fff;
+            color: #000;
+            font-size: 8px;
+            font-weight: 800;
+            padding: 2px 4px;
+            border-radius: 4px;
+            z-index: 10;
+        }
+
+        /* ── Element Popup (Mode 1) ── */
+        .el-popup {
+            position: fixed;
+            z-index: 9999;
+            display: none;
+            width: 340px;
+            /* Enlarged */
+            padding: 30px;
+            /* Enlarged */
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border-radius: 16px;
+            background: rgba(10, 10, 20, .95);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, .8), 0 0 60px rgba(0, 229, 255, 0.1), 0 0 0 100vw rgba(0, 0, 0, 0.7);
+            animation: popIn .3s cubic-bezier(.175, .885, .32, 1.275) forwards;
+            pointer-events: auto;
+        }
+
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8) translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.1);
+                /* Enlarge slightly on finish */
+            }
+        }
+
+        .popup-header {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            margin-bottom: 14px
+        }
+
+        .popup-sym {
+            font-family: inherit;
+            font-size: 36px;
+            font-weight: 900;
+            line-height: 1
+        }
+
+        .popup-name {
+            font-size: 13px;
+            color: #888;
+            padding-bottom: 4px
+        }
+
+        .popup-z {
+            font-size: 10px;
+            color: #555;
+            margin-bottom: 2px
+        }
+
+        .popup-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px
+        }
+
+        .popup-item {
+            padding: 6px 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, .03);
+            border: 1px solid rgba(255, 255, 255, .04)
+        }
+
+        .popup-item-label {
+            font-size: 8px;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            margin-bottom: 2px
+        }
+
+        .popup-item-value {
+            font-size: 11px;
+            color: #ddd;
+            font-weight: 500
+        }
+
+        .popup-item.full {
+            grid-column: 1/-1
+        }
+
+        .popup-type-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: .5px;
+            margin-top: 8px;
+        }
+
+        .popup-close {
+            position: absolute;
+            top: 8px;
+            right: 10px;
+            background: none;
+            border: none;
+            color: #444;
+            font-size: 16px;
+            cursor: pointer;
+            line-height: 1;
+            transition: color .2s;
+        }
+
+        .popup-close:hover {
+            color: #aaa
+        }
+
+        /* ── Legend (Mode 1) ── */
+        .legend {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 10px;
+            margin: 0 auto 16px auto;
+            padding: 10px 16px;
+            background: rgba(14, 14, 26, .6);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            color: #aaa;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            transition: all .25s ease;
+            white-space: nowrap;
+        }
+
+        .legend-item:hover {
+            background: rgba(255, 255, 255, .06);
+            color: #fff;
+            border-color: rgba(255, 255, 255, .12);
+        }
+
+        .legend-item.active {
+            background: rgba(255, 255, 255, .08);
+            color: #fff;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.05);
+        }
+
+        .legend-item.active[data-type="0"] {
+            border-color: var(--nonmetal);
+            color: var(--nonmetal);
+        }
+
+        .legend-item.active[data-type="1"] {
+            border-color: var(--noble);
+            color: var(--noble);
+        }
+
+        .legend-item.active[data-type="2"] {
+            border-color: var(--alkali);
+            color: var(--alkali);
+        }
+
+        .legend-item.active[data-type="3"] {
+            border-color: var(--alkaline);
+            color: var(--alkaline);
+        }
+
+        .legend-item.active[data-type="4"] {
+            border-color: var(--transition);
+            color: var(--transition);
+        }
+
+        .legend-item.active[data-type="5"] {
+            border-color: var(--post-trans);
+            color: var(--post-trans);
+        }
+
+        .legend-item.active[data-type="6"] {
+            border-color: var(--metalloid);
+            color: var(--metalloid);
+        }
+
+        .legend-item.active[data-type="7"] {
+            border-color: var(--halogen);
+            color: var(--halogen);
+        }
+
+        .legend-item.active[data-type="8"] {
+            border-color: var(--lanthanide);
+            color: var(--lanthanide);
+        }
+
+        .legend-item.active[data-type="9"] {
+            border-color: var(--actinide);
+            color: var(--actinide);
+        }
+
+        .legend-item.inactive {
+            opacity: 0.3;
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 2px
+        }
+
+        /* ── Legend-based Type filtering (from test.html) ── */
+        .legend-clear {
+            margin-left: auto;
+            font-size: 9px;
+            color: #888;
+            cursor: pointer;
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid #444;
+            background: transparent;
+            font-family: inherit;
+            transition: all .25s;
+            display: none;
+        }
+
+        .legend-clear:hover {
+            color: #fff;
+            border-color: #888;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .legend-clear.show {
+            display: block;
+        }
+
+        .el-cell.type-dimmed {
+            opacity: .07;
+            filter: saturate(0) brightness(.5);
+            transform: scale(.97);
+            pointer-events: none;
+        }
+
+        .el-cell.type-dimmed:hover {
+            transform: scale(.97);
+            box-shadow: none;
+        }
+
+        .el-cell.type-highlighted {
+            opacity: 1 !important;
+            filter: saturate(1.3) brightness(1.1) !important;
+            animation: highlight-pulse 2s ease-in-out infinite !important;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+        }
+
+        @keyframes highlight-pulse {
+
+            0%,
+            100% {
+                filter: saturate(1.3) brightness(1.1);
+            }
+
+            50% {
+                filter: saturate(1.5) brightness(1.25);
+                box-shadow: 0 0 25px rgba(255, 255, 255, 0.15);
+            }
+        }
+
+        /* ── Group Highlight (Enlarge Specific Column) ── */
+        .pt-grid.group-highlight-active .el-cell {
+            opacity: 0.12;
+            filter: grayscale(70%) blur(0.5px);
+            pointer-events: none;
+            transition: opacity .3s, filter .3s, transform .3s;
+        }
+
+        .pt-grid.group-highlight-active .el-cell.highlighted-group-cell {
+            opacity: 1;
+            filter: none;
+            pointer-events: auto;
+            transform: scale(1.18);
+            box-shadow: 0 0 25px rgba(255, 255, 255, 0.15);
+            z-index: 100;
+        }
+
+        /* ── Animations ── */
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: .6
+            }
+
+            50% {
+                opacity: 1
+            }
+        }
+
+        @keyframes glow-breathe {
+
+            0%,
+            100% {
+                filter: brightness(1)
+            }
+
+            50% {
+                filter: brightness(1.15)
+            }
+        }
+
+        .el-cell {
+            animation: glow-breathe 4s ease-in-out infinite
+        }
+
+        .el-cell:nth-child(odd) {
+            animation-delay: -2s
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+            .el-cell {
+                animation: none !important
+            }
+
+            .el-cell:hover {
+                transform: none
+            }
+        }
+
+        .made-by {
+            position: fixed;
+            bottom: 10px;
+            right: 14px;
+
+            font-size: 10px;
+            letter-spacing: 0.8px;
+            color: rgba(255, 255, 255, 0.1);
+
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .made-by:hover {
+            opacity: 0.25;
+        }
+
+        /* ── Exceptions Mode (Mode 3) ── */
+        .exception-bar {
+            display: none;
+            margin: 0 auto 14px auto;
+            padding: 12px 20px;
+            background: rgba(14, 14, 26, .85);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            backdrop-filter: blur(8px);
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .exception-bar.show {
+            display: flex;
+        }
+
+        .exc-bar-label {
+            font-size: 10px;
+            color: #555;
+            letter-spacing: .5px;
+            width: 100%;
+            text-align: center;
+            margin-bottom: 2px;
+        }
+
+        .exc-chip {
+            padding: 7px 14px;
+            border-radius: 6px;
+            border: 1px solid #2a2a40;
+            background: transparent;
+            color: #777;
+            font-family: inherit;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all .25s;
+            letter-spacing: .4px;
+        }
+
+        .exc-chip:hover {
+            border-color: #ff9a3c;
+            color: #ff9a3c;
+            background: rgba(255, 154, 60, .06);
+        }
+
+        .exc-chip.active {
+            border-color: #ff9a3c;
+            color: #ff9a3c;
+            background: rgba(255, 154, 60, .14);
+            box-shadow: 0 0 12px rgba(255, 154, 60, .2);
+        }
+
+        /* Dim everything in exceptions mode */
+        .mode-exceptions .el-cell {
+            opacity: 0.07;
+            filter: saturate(0) brightness(.3);
+            pointer-events: none;
+            transition: opacity .35s, filter .35s;
+            animation: none !important;
+        }
+
+        .mode-exceptions .el-cell.exc-highlight {
+            opacity: 1 !important;
+            filter: none !important;
+            pointer-events: auto;
+            animation: exc-pulse 2.5s ease-in-out infinite !important;
+            border-color: rgba(255, 154, 60, .75) !important;
+            box-shadow: 0 0 18px rgba(255, 154, 60, .45) !important;
+            z-index: 10;
+        }
+
+        @keyframes exc-pulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 14px rgba(255, 154, 60, .35);
+                border-color: rgba(255, 154, 60, .6) !important;
+            }
+
+            50% {
+                box-shadow: 0 0 32px rgba(255, 154, 60, .7), 0 0 60px rgba(255, 154, 60, .2);
+                border-color: rgba(255, 200, 100, .9) !important;
+            }
+        }
+
+        /* Exception label badge inside cell */
+        .el-cell .exc-label {
+            display: none;
+            position: absolute;
+            bottom: 3px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 7px;
+            font-weight: 800;
+            color: #ff9a3c;
+            white-space: nowrap;
+            letter-spacing: .1px;
+            text-shadow: 0 0 6px rgba(255, 154, 60, .9), 0 1px 2px rgba(0, 0, 0, .9);
+            pointer-events: none;
+            z-index: 10;
+            line-height: 1.2;
+            padding: 0 2px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .mode-exceptions .el-cell.exc-highlight .exc-label {
+            display: block;
+        }
+
+        /* Hide name to make room for label in exc mode */
+        .mode-exceptions .el-cell.exc-highlight .el-name {
+            display: none;
+        }
+
+        /* Exception Info Panel — slides in from the right */
+        .exc-info-panel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 300px;
+            z-index: 300;
+            background: rgba(5, 5, 14, .97);
+            border-left: 1px solid rgba(255, 154, 60, .25);
+            backdrop-filter: blur(20px);
+            display: flex;
+            flex-direction: column;
+            transform: translateX(100%);
+            transition: transform .38s cubic-bezier(.4, 0, .2, 1);
+            box-shadow: -8px 0 40px rgba(0, 0, 0, .6), -1px 0 0 rgba(255, 154, 60, .12);
+        }
+
+        .exc-info-panel.show {
+            transform: translateX(0);
+        }
+
+        .exc-info-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 16px 12px 18px;
+            border-bottom: 1px solid rgba(255, 154, 60, .15);
+            flex-shrink: 0;
+        }
+
+        .exc-info-title {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: #ff9a3c;
+            flex: 1;
+        }
+
+        .exc-info-body {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            padding: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-width: thin;
+            scrollbar-color: #2a2a3e #0e0e1a;
+            flex: 1;
+        }
+
+        .exc-item-block {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            padding: 14px 18px;
+            border-bottom: 1px solid rgba(255, 255, 255, .05);
+            border-right: none;
+            min-width: unset;
+            max-width: unset;
+            flex-shrink: 0;
+            transition: background .2s;
+        }
+
+        .exc-item-block:last-child {
+            border-bottom: none;
+        }
+
+        .exc-item-block:hover {
+            background: rgba(255, 154, 60, .04);
+        }
+
+        .exc-item-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #ffd9a8;
+            letter-spacing: .2px;
+            line-height: 1.4;
+        }
+
+        .exc-item-reason {
+            font-size: 10px;
+            color: #666;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Scroll Dial -->
+    <div class="dial" id="dial">
+        <div class="dial-mode active" data-mode="0" tabindex="0" role="button" aria-label="Elements mode">
+            <div class="dial-dot"></div>
+            <span class="dial-lbl">Elements</span>
+        </div>
+        <div class="dial-line"></div>
+        <div class="dial-mode" data-mode="1" tabindex="0" role="button" aria-label="Properties mode">
+            <div class="dial-dot"></div>
+            <span class="dial-lbl">Trends</span>
+        </div>
+        <div class="dial-line"></div>
+        <div class="dial-mode" data-mode="2" tabindex="0" role="button" aria-label="Acronyms mode">
+            <div class="dial-dot"></div>
+            <span class="dial-lbl">Mnemonics</span>
+        </div>
+        <div class="dial-line"></div>
+        <div class="dial-mode" data-mode="3" tabindex="0" role="button" aria-label="Exceptions mode">
+            <div class="dial-dot"></div>
+            <span class="dial-lbl">Exceptions</span>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main" id="main">
+        <!-- Legend (Mode 1) -->
+        <div class="legend" id="legend"></div>
+
+        <!-- Mnemonic Hint Bar (Mode 3) -->
+        <div class="legend" id="mnemonicBar" style="display:none">
+            <span style="font-size: 11px; color: #aaa;">💡 Click a group number at the top to focus & enlarge that
+                group</span>
+            <button class="legend-clear" id="groupClearBtn"
+                style="font-size: 9px; cursor: pointer; padding: 4px 10px; border-radius: 6px; border: 1px solid #444; background: transparent; font-family: inherit; color: #aaa; transition: all .25s; margin-left: auto;">Clear
+                Group Focus</button>
+        </div>
+
+        <!-- Filter Bar (Mode 2) -->
+        <div class="filter-bar" id="filterBar">
+            <button class="cat-btn" data-cat="down">↓ Down Group</button>
+            <button class="cat-btn" data-cat="across">→ Along Period</button>
+            <button class="cat-btn" data-cat="both">↗ Both</button>
+            <div class="prop-list" id="propList"></div>
+            <div class="trend-info" id="trendInfo" style="display:none">
+                <span id="trendDir"></span>
+                <div class="trend-arrow" id="trendArrow"></div>
+            </div>
+        </div>
+
+        <!-- Exception Bar (Mode 3) -->
+        <div class="exception-bar" id="exceptionBar">
+            <span class="exc-bar-label">Select a property to view its exceptions on the table:</span>
+        </div>
+
+        <!-- Periodic Table -->
+        <div class="table-wrap">
+            <div class="pt-grid" id="ptGrid"></div>
+        </div>
+    </div>
+
+    <!-- Element Popup -->
+    <div class="el-popup" id="elPopup">
+        <button class="popup-close" id="popupClose">&times;</button>
+        <div id="popupContent"></div>
+    </div>
+
+    <!-- Exception Info Panel (Mode 3) — fixed at bottom, never overlaps table -->
+    <div class="exc-info-panel" id="excInfoPanel">
+        <div class="exc-info-header">
+            <span class="exc-info-title" id="excInfoTitle">Exceptions</span>
+
+        </div>
+        <div class="exc-info-body" id="excInfoItems"></div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════
+        // Element Data: [z, sym, name, mass, typeCode, group, period, block, config, radius, ie, en]
+        // typeCode: 0=nonmetal 1=noble 2=alkali 3=alkaline 4=transition 5=post-trans 6=metalloid 7=halogen 8=lanthanide 9=actinide
+        // ═══════════════════════════════════════════
+        const RAW = [
+            [1, 'H', 'Hydrogen', 1.008, 0, 1, 1, 's', '1s\u00B9', 53, 1312, 2.20],
+            [2, 'He', 'Helium', 4.003, 1, 18, 1, 's', '1s\u00B2', 31, 2372, 0],
+            [3, 'Li', 'Lithium', 6.941, 2, 1, 2, 's', '[He]2s\u00B9', 167, 520, 0.98],
+            [4, 'Be', 'Beryllium', 9.012, 3, 2, 2, 's', '[He]2s\u00B2', 112, 900, 1.57],
+            [5, 'B', 'Boron', 10.81, 6, 13, 2, 'p', '[He]2s\u00B22p\u00B9', 87, 801, 2.04],
+            [6, 'C', 'Carbon', 12.01, 0, 14, 2, 'p', '[He]2s\u00B22p\u00B2', 77, 1086, 2.55],
+            [7, 'N', 'Nitrogen', 14.01, 0, 15, 2, 'p', '[He]2s\u00B22p\u00B3', 75, 1402, 3.04],
+            [8, 'O', 'Oxygen', 16.00, 0, 16, 2, 'p', '[He]2s\u00B22p\u2074', 73, 1314, 3.44],
+            [9, 'F', 'Fluorine', 19.00, 7, 17, 2, 'p', '[He]2s\u00B22p\u2075', 71, 1681, 3.98],
+            [10, 'Ne', 'Neon', 20.18, 1, 18, 2, 'p', '[He]2s\u00B22p\u2076', 38, 2081, 0],
+            [11, 'Na', 'Sodium', 22.99, 2, 1, 3, 's', '[Ne]3s\u00B9', 190, 496, 0.93],
+            [12, 'Mg', 'Magnesium', 24.31, 3, 2, 3, 's', '[Ne]3s\u00B2', 160, 738, 1.31],
+            [13, 'Al', 'Aluminium', 26.98, 5, 13, 3, 'p', '[Ne]3s\u00B23p\u00B9', 143, 578, 1.61],
+            [14, 'Si', 'Silicon', 28.09, 6, 14, 3, 'p', '[Ne]3s\u00B23p\u00B2', 117, 786, 1.90],
+            [15, 'P', 'Phosphorus', 30.97, 0, 15, 3, 'p', '[Ne]3s\u00B23p\u00B3', 110, 1012, 2.19],
+            [16, 'S', 'Sulfur', 32.07, 0, 16, 3, 'p', '[Ne]3s\u00B23p\u2074', 104, 1000, 2.58],
+            [17, 'Cl', 'Chlorine', 35.45, 7, 17, 3, 'p', '[Ne]3s\u00B23p\u2075', 99, 1251, 3.16],
+            [18, 'Ar', 'Argon', 39.95, 1, 18, 3, 'p', '[Ne]3s\u00B23p\u2076', 71, 1521, 0],
+            [19, 'K', 'Potassium', 39.10, 2, 1, 4, 's', '[Ar]4s\u00B9', 243, 419, 0.82],
+            [20, 'Ca', 'Calcium', 40.08, 3, 2, 4, 's', '[Ar]4s\u00B2', 197, 590, 1.00],
+            [21, 'Sc', 'Scandium', 44.96, 4, 3, 4, 'd', '[Ar]3d\u00B14s\u00B2', 162, 633, 1.36],
+            [22, 'Ti', 'Titanium', 47.87, 4, 4, 4, 'd', '[Ar]3d\u00B24s\u00B2', 147, 659, 1.54],
+            [23, 'V', 'Vanadium', 50.94, 4, 5, 4, 'd', '[Ar]3d\u00B34s\u00B2', 134, 651, 1.63],
+            [24, 'Cr', 'Chromium', 52.00, 4, 6, 4, 'd', '[Ar]3d\u20754s\u00B9', 128, 653, 1.66],
+            [25, 'Mn', 'Manganese', 54.94, 4, 7, 4, 'd', '[Ar]3d\u20754s\u00B2', 127, 717, 1.55],
+            [26, 'Fe', 'Iron', 55.85, 4, 8, 4, 'd', '[Ar]3d\u20764s\u00B2', 126, 762, 1.83],
+            [27, 'Co', 'Cobalt', 58.93, 4, 9, 4, 'd', '[Ar]3d\u20774s\u00B2', 125, 760, 1.88],
+            [28, 'Ni', 'Nickel', 58.69, 4, 10, 4, 'd', '[Ar]3d\u20784s\u00B2', 124, 737, 1.91],
+            [29, 'Cu', 'Copper', 63.55, 4, 11, 4, 'd', '[Ar]3d\u00B9\u20704s\u00B9', 128, 746, 1.90],
+            [30, 'Zn', 'Zinc', 65.38, 4, 12, 4, 'd', '[Ar]3d\u00B9\u20704s\u00B2', 134, 906, 1.65],
+            [31, 'Ga', 'Gallium', 69.72, 5, 13, 4, 'p', '[Ar]3d\u00B9\u20704s\u00B24p\u00B9', 135, 579, 1.81],
+            [32, 'Ge', 'Germanium', 72.63, 6, 14, 4, 'p', '[Ar]3d\u00B9\u20704s\u00B24p\u00B2', 122, 762, 2.01],
+            [33, 'As', 'Arsenic', 74.92, 6, 15, 4, 'p', '[Ar]3d\u00B9\u20704s\u00B24p\u00B3', 119, 947, 2.18],
+            [34, 'Se', 'Selenium', 78.97, 0, 16, 4, 'p', '[Ar]3d\u00B9\u20704s\u00B24p\u2074', 120, 941, 2.55],
+            [35, 'Br', 'Bromine', 79.90, 7, 17, 4, 'p', '[Ar]3d\u00B9\u20704s\u00B24p\u2075', 120, 1140, 2.96],
+            [36, 'Kr', 'Krypton', 83.80, 1, 18, 4, 'p', '[Ar]3d\u00B9\u20704s\u00B24p\u2076', 88, 1351, 3.00],
+            [37, 'Rb', 'Rubidium', 85.47, 2, 1, 5, 's', '[Kr]5s\u00B9', 265, 403, 0.82],
+            [38, 'Sr', 'Strontium', 87.62, 3, 2, 5, 's', '[Kr]5s\u00B2', 215, 550, 0.95],
+            [39, 'Y', 'Yttrium', 88.91, 4, 3, 5, 'd', '[Kr]4d\u00B15s\u00B2', 180, 600, 1.22],
+            [40, 'Zr', 'Zirconium', 91.22, 4, 4, 5, 'd', '[Kr]4d\u00B25s\u00B2', 160, 640, 1.33],
+            [41, 'Nb', 'Niobium', 92.91, 4, 5, 5, 'd', '[Kr]4d\u20745s\u00B9', 146, 652, 1.60],
+            [42, 'Mo', 'Molybdenum', 95.95, 4, 6, 5, 'd', '[Kr]4d\u20755s\u00B9', 139, 684, 2.16],
+            [43, 'Tc', 'Technetium', 98.00, 4, 7, 5, 'd', '[Kr]4d\u20755s\u00B2', 136, 702, 1.90],
+            [44, 'Ru', 'Ruthenium', 101.1, 4, 8, 5, 'd', '[Kr]4d\u20775s\u00B9', 134, 710, 2.20],
+            [45, 'Rh', 'Rhodium', 102.9, 4, 9, 5, 'd', '[Kr]4d\u20785s\u00B9', 134, 720, 2.28],
+            [46, 'Pd', 'Palladium', 106.4, 4, 10, 5, 'd', '[Kr]4d\u00B9\u2070', 137, 804, 2.20],
+            [47, 'Ag', 'Silver', 107.9, 4, 11, 5, 'd', '[Kr]4d\u00B9\u20705s\u00B9', 144, 731, 1.93],
+            [48, 'Cd', 'Cadmium', 112.4, 4, 12, 5, 'd', '[Kr]4d\u00B9\u20705s\u00B2', 151, 868, 1.69],
+            [49, 'In', 'Indium', 114.8, 5, 13, 5, 'p', '[Kr]4d\u00B9\u20705s\u00B25p\u00B9', 167, 558, 1.78],
+            [50, 'Sn', 'Tin', 118.7, 5, 14, 5, 'p', '[Kr]4d\u00B9\u20705s\u00B25p\u00B2', 140, 709, 1.96],
+            [51, 'Sb', 'Antimony', 121.8, 6, 15, 5, 'p', '[Kr]4d\u00B9\u20705s\u00B25p\u00B3', 139, 834, 2.05],
+            [52, 'Te', 'Tellurium', 127.6, 6, 16, 5, 'p', '[Kr]4d\u00B9\u20705s\u00B25p\u2074', 138, 869, 2.10],
+            [53, 'I', 'Iodine', 126.9, 7, 17, 5, 'p', '[Kr]4d\u00B9\u20705s\u00B25p\u2075', 139, 1008, 2.66],
+            [54, 'Xe', 'Xenon', 131.3, 1, 18, 5, 'p', '[Kr]4d\u00B9\u20705s\u00B25p\u2076', 108, 1170, 2.60],
+            [55, 'Cs', 'Caesium', 132.9, 2, 1, 6, 's', '[Xe]6s\u00B9', 298, 376, 0.79],
+            [56, 'Ba', 'Barium', 137.3, 3, 2, 6, 's', '[Xe]6s\u00B2', 222, 503, 0.89],
+            [57, 'La', 'Lanthanum', 138.9, 8, 3, 6, 'f', '[Xe]5d\u00B16s\u00B2', 187, 538, 1.10],
+            [58, 'Ce', 'Cerium', 140.1, 8, 0, 6, 'f', '[Xe]4f\u00B15d\u00B16s\u00B2', 182, 534, 1.12],
+            [59, 'Pr', 'Praseodymium', 140.9, 8, 0, 6, 'f', '[Xe]4f\u00B36s\u00B2', 182, 527, 1.13],
+            [60, 'Nd', 'Neodymium', 144.2, 8, 0, 6, 'f', '[Xe]4f\u20746s\u00B2', 181, 533, 1.14],
+            [61, 'Pm', 'Promethium', 145.0, 8, 0, 6, 'f', '[Xe]4f\u20756s\u00B2', 183, 540, 0],
+            [62, 'Sm', 'Samarium', 150.4, 8, 0, 6, 'f', '[Xe]4f\u20766s\u00B2', 180, 545, 1.17],
+            [63, 'Eu', 'Europium', 152.0, 8, 0, 6, 'f', '[Xe]4f\u20776s\u00B2', 180, 547, 0],
+            [64, 'Gd', 'Gadolinium', 157.3, 8, 0, 6, 'f', '[Xe]4f\u20775d\u00B16s\u00B2', 180, 593, 1.20],
+            [65, 'Tb', 'Terbium', 158.9, 8, 0, 6, 'f', '[Xe]4f\u20796s\u00B2', 177, 566, 0],
+            [66, 'Dy', 'Dysprosium', 162.5, 8, 0, 6, 'f', '[Xe]4f\u00B9\u20706s\u00B2', 178, 573, 1.22],
+            [67, 'Ho', 'Holmium', 164.9, 8, 0, 6, 'f', '[Xe]4f\u00B9\u00B96s\u00B2', 176, 581, 1.23],
+            [68, 'Er', 'Erbium', 167.3, 8, 0, 6, 'f', '[Xe]4f\u00B9\u00B26s\u00B2', 176, 589, 1.24],
+            [69, 'Tm', 'Thulium', 168.9, 8, 0, 6, 'f', '[Xe]4f\u00B9\u00B36s\u00B2', 176, 597, 1.25],
+            [70, 'Yb', 'Ytterbium', 173.0, 8, 0, 6, 'f', '[Xe]4f\u00B9\u20746s\u00B2', 176, 603, 0],
+            [71, 'Lu', 'Lutetium', 175.0, 8, 0, 6, 'f', '[Xe]4f\u00B9\u20745d\u00B16s\u00B2', 174, 524, 1.27],
+            [72, 'Hf', 'Hafnium', 178.5, 4, 4, 6, 'd', '[Xe]4f\u00B9\u20745d\u00B26s\u00B2', 159, 659, 1.30],
+            [73, 'Ta', 'Tantalum', 180.9, 4, 5, 6, 'd', '[Xe]4f\u00B9\u20745d\u00B36s\u00B2', 146, 761, 1.50],
+            [74, 'W', 'Tungsten', 183.8, 4, 6, 6, 'd', '[Xe]4f\u00B9\u20745d\u20746s\u00B2', 139, 770, 2.36],
+            [75, 'Re', 'Rhenium', 186.2, 4, 7, 6, 'd', '[Xe]4f\u00B9\u20745d\u20756s\u00B2', 137, 760, 1.90],
+            [76, 'Os', 'Osmium', 190.2, 4, 8, 6, 'd', '[Xe]4f\u00B9\u20745d\u20766s\u00B2', 135, 840, 2.20],
+            [77, 'Ir', 'Iridium', 192.2, 4, 9, 6, 'd', '[Xe]4f\u00B9\u20745d\u20776s\u00B2', 136, 880, 2.20],
+            [78, 'Pt', 'Platinum', 195.1, 4, 10, 6, 'd', '[Xe]4f\u00B9\u20745d\u20796s\u00B9', 139, 870, 2.28],
+            [79, 'Au', 'Gold', 197.0, 4, 11, 6, 'd', '[Xe]4f\u00B9\u20745d\u00B9\u20706s\u00B9', 144, 890, 2.54],
+            [80, 'Hg', 'Mercury', 200.6, 4, 12, 6, 'd', '[Xe]4f\u00B9\u20745d\u00B9\u20706s\u00B2', 151, 1007, 2.00],
+            [81, 'Tl', 'Thallium', 204.4, 5, 13, 6, 'p', '[Xe]4f\u00B9\u20745d\u00B9\u20706s\u00B26p\u00B9', 170, 589, 1.62],
+            [82, 'Pb', 'Lead', 207.2, 5, 14, 6, 'p', '[Xe]4f\u00B9\u20745d\u00B9\u20706s\u00B26p\u00B2', 175, 716, 1.87],
+            [83, 'Bi', 'Bismuth', 209.0, 5, 15, 6, 'p', '[Xe]4f\u00B9\u20745d\u00B9\u20706s\u00B26p\u00B3', 156, 703, 2.02],
+            [84, 'Po', 'Polonium', 209.0, 5, 16, 6, 'p', '[Xe]4f\u00B9\u20745d\u00B9\u20706s\u00B26p\u2074', 167, 812, 2.00],
+            [85, 'At', 'Astatine', 210.0, 6, 17, 6, 'p', '[Xe]4f\u00B9\u20745d\u00B9\u20706s\u00B26p\u2075', 140, 920, 2.20],
+            [86, 'Rn', 'Radon', 222.0, 1, 18, 6, 'p', '[Xe]4f\u00B9\u20745d\u00B9\u20706s\u00B26p\u2076', 120, 1037, 0],
+            [87, 'Fr', 'Francium', 223.0, 2, 1, 7, 's', '[Rn]7s\u00B9', 348, 393, 0.70],
+            [88, 'Ra', 'Radium', 226.0, 3, 2, 7, 's', '[Rn]7s\u00B2', 223, 509, 0.90],
+            [89, 'Ac', 'Actinium', 227.0, 9, 3, 7, 'f', '[Rn]6d\u00B17s\u00B2', 188, 499, 1.10],
+            [90, 'Th', 'Thorium', 232.0, 9, 0, 7, 'f', '[Rn]6d\u00B27s\u00B2', 180, 587, 1.30],
+            [91, 'Pa', 'Protactinium', 231.0, 9, 0, 7, 'f', '[Rn]5f\u00B26d\u00B17s\u00B2', 161, 568, 1.50],
+            [92, 'U', 'Uranium', 238.0, 9, 0, 7, 'f', '[Rn]5f\u00B36d\u00B17s\u00B2', 156, 598, 1.38],
+            [93, 'Np', 'Neptunium', 237.0, 9, 0, 7, 'f', '[Rn]5f\u20746d\u00B17s\u00B2', 155, 605, 1.36],
+            [94, 'Pu', 'Plutonium', 244.0, 9, 0, 7, 'f', '[Rn]5f\u20767s\u00B2', 159, 585, 1.28],
+            [95, 'Am', 'Americium', 243.0, 9, 0, 7, 'f', '[Rn]5f\u20777s\u00B2', 173, 578, 1.30],
+            [96, 'Cm', 'Curium', 247.0, 9, 0, 7, 'f', '[Rn]5f\u20776d\u00B17s\u00B2', 174, 581, 1.30],
+            [97, 'Bk', 'Berkelium', 247.0, 9, 0, 7, 'f', '[Rn]5f\u20797s\u00B2', 170, 601, 1.30],
+            [98, 'Cf', 'Californium', 251.0, 9, 0, 7, 'f', '[Rn]5f\u00B9\u20707s\u00B2', 169, 608, 1.30],
+            [99, 'Es', 'Einsteinium', 252.0, 9, 0, 7, 'f', '[Rn]5f\u00B9\u00B17s\u00B2', 165, 619, 1.30],
+            [100, 'Fm', 'Fermium', 257.0, 9, 0, 7, 'f', '[Rn]5f\u00B9\u00B27s\u00B2', 167, 627, 1.30],
+            [101, 'Md', 'Mendelevium', 258.0, 9, 0, 7, 'f', '[Rn]5f\u00B9\u00B37s\u00B2', 173, 635, 1.30],
+            [102, 'No', 'Nobelium', 259.0, 9, 0, 7, 'f', '[Rn]5f\u00B9\u20747s\u00B2', 176, 642, 1.30],
+            [103, 'Lr', 'Lawrencium', 266.0, 9, 0, 7, 'f', '[Rn]5f\u00B9\u20747s\u00B27p\u00B9', 161, 470, 1.30],
+            [104, 'Rf', 'Rutherfordium', 267.0, 4, 4, 7, 'd', '[Rn]5f\u00B9\u20746d\u00B27s\u00B2', 157, 580, 0],
+            [105, 'Db', 'Dubnium', 268.0, 4, 5, 7, 'd', '[Rn]5f\u00B9\u20746d\u00B37s\u00B2', 149, 620, 0],
+            [106, 'Sg', 'Seaborgium', 269.0, 4, 6, 7, 'd', '[Rn]5f\u00B9\u20746d\u20747s\u00B2', 143, 650, 0],
+            [107, 'Bh', 'Bohrium', 270.0, 4, 7, 7, 'd', '[Rn]5f\u00B9\u20746d\u20757s\u00B2', 141, 690, 0],
+            [108, 'Hs', 'Hassium', 277.0, 4, 8, 7, 'd', '[Rn]5f\u00B9\u20746d\u20767s\u00B2', 134, 720, 0],
+            [109, 'Mt', 'Meitnerium', 278.0, 4, 9, 7, 'd', '[Rn]5f\u00B9\u20746d\u20777s\u00B2', 129, 740, 0],
+            [110, 'Ds', 'Darmstadtium', 281.0, 4, 10, 7, 'd', '[Rn]5f\u00B9\u20746d\u20787s\u00B2', 128, 760, 0],
+            [111, 'Rg', 'Roentgenium', 282.0, 4, 11, 7, 'd', '[Rn]5f\u00B9\u20746d\u20797s\u00B2', 121, 780, 0],
+            [112, 'Cn', 'Copernicium', 285.0, 4, 12, 7, 'd', '[Rn]5f\u00B9\u20746d\u00B9\u20707s\u00B2', 122, 810, 0],
+            [113, 'Nh', 'Nihonium', 286.0, 5, 13, 7, 'p', '[Rn]5f\u00B9\u20746d\u00B9\u20707s\u00B27p\u00B9', 136, 700, 0],
+            [114, 'Fl', 'Flerovium', 289.0, 5, 14, 7, 'p', '[Rn]5f\u00B9\u20746d\u00B9\u20707s\u00B27p\u00B2', 143, 720, 0],
+            [115, 'Mc', 'Moscovium', 290.0, 5, 15, 7, 'p', '[Rn]5f\u00B9\u20746d\u00B9\u20707s\u00B27p\u00B3', 162, 740, 0],
+            [116, 'Lv', 'Livermorium', 293.0, 5, 16, 7, 'p', '[Rn]5f\u00B9\u20746d\u00B9\u20707s\u00B27p\u2074', 175, 760, 0],
+            [117, 'Ts', 'Tennessine', 294.0, 7, 17, 7, 'p', '[Rn]5f\u00B9\u20746d\u00B9\u20707s\u00B27p\u2075', 165, 780, 0],
+            [118, 'Og', 'Oganesson', 294.0, 1, 18, 7, 'p', '[Rn]5f\u00B9\u20746d\u00B9\u20707s\u00B27p\u2076', 152, 860, 0]
+        ];
+
+        // Process raw data into element objects
+        const elements = RAW.map(d => ({
+            z: d[0], sym: d[1], name: d[2], mass: d[3], typeCode: d[4],
+            group: d[5], period: d[6], block: d[7], config: d[8],
+            radius: d[9], ie: d[10], en: d[11]
+        }));
+
+        // Type names and CSS class names
+        const TYPE_NAMES = ['Nonmetal', 'Noble Gas', 'Alkali Metal', 'Alkaline Earth', 'Transition Metal', 'Post-Transition Metal', 'Metalloid', 'Halogen', 'Lanthanide', 'Actinide'];
+        const TYPE_COLORS = ['#00e5ff', '#e040fb', '#ff5252', '#ff9100', '#448aff', '#69f0ae', '#ffd740', '#7c4dff', '#64ffda', '#ff6e40'];
+
+        // Acronyms for s and p block
+        const ACRONYMS = {
+            1: ['He', 'Li', 'Na', 'Ka', 'Rab', 'Se', 'Fariyad'],
+            2: ['Beta', 'Maange', 'Car', 'Scooter', 'Baap', 'Razi'],
+            13: ['Baingan', 'Aalu', 'Gajar', 'In', 'Thela'],
+            14: ['Kahe', 'Sita', 'Ji', 'Suno', 'Prabhu'],
+            15: ['Nana', 'Patekar', 'Aishwarya', 'Sab', 'Bindaas'],
+            16: ['O', 'S', 'Se', 'Te', 'Po'],
+            17: ['Fir', 'Kal', 'Bahar', 'Aayi', 'Aunty'],
+            18: ['Heena', 'Neena', 'Aur', 'Karina', 'X-ray', 'Rangeen']
+        };
+
+        const PROP_CATS = {
+            down: ['Atomic Size', 'Atomic Radius', 'Metallic Character', 'Electropositivity', 'Reducing Agent', 'Basicity (Oxides)', 'Shielding Effect'],
+            across: ['Ionisation Enthalpy', 'Electronegativity', 'Electron Gain Affinity', 'Electron Gain Enthalpy', 'Non-metallic Character', 'Oxidizing Agent', 'Acidity (Oxides)', 'Effective Nuclear Charge'],
+            both: ['Melting Point', 'Boiling Point']
+        };
+
+        // ── Exception Data ──
+        const EXCEPTIONS = {
+            'Atomic Size': {
+                title: 'Atomic Size / Atomic Radius',
+                items: [
+                    {
+                        exception: 'Ga < Al  (instead of Ga > Al)',
+                        elements: { 'Ga': 'Ga < Al', 'Al': 'Al > Ga' },
+                        reason: 'Poor shielding by d-electrons in Ga increases the effective nuclear attraction, causing the atom to contract despite being in a higher period.'
+                    },
+                    {
+                        exception: 'Zr ≈ Hf (Lanthanide Contraction)',
+                        elements: { 'Zr': 'Zr ≈ Hf', 'Hf': 'Hf ≈ Zr' },
+                        reason: 'Poor shielding by f-electrons in the lanthanide series increases the effective nuclear charge, making Hf smaller than expected and nearly equal in size to Zr.'
+                    }
+                ]
+            },
+            'Basicity of Oxides': {
+                title: 'Basicity of Oxides',
+                items: [
+                    {
+                        exception: 'BeO is amphoteric  (not purely basic)',
+                        elements: { 'Be': 'BeO: amphoteric' },
+                        reason: 'The small size and high polarising power of Be²⁺ gives BeO both acidic and basic properties, unlike other Group 2 oxides which are purely basic.'
+                    },
+                    {
+                        exception: 'ZnO is amphoteric  (not purely basic)',
+                        elements: { 'Zn': 'ZnO: amphoteric' },
+                        reason: 'The small size and high polarising power of Zn²⁺ gives ZnO both acidic and basic properties, making it react with both acids and bases.'
+                    }
+                ]
+            },
+            'Ionisation Enthalpy': {
+                title: 'Ionisation Enthalpy',
+                items: [
+                    {
+                        exception: 'Be > B',
+                        elements: { 'Be': 'Be > B', 'B': 'B < Be' },
+                        reason: 'The electron removed from B comes from a higher-energy 2p orbital, making it easier to remove compared to Be\'s 2s electron.'
+                    },
+                    {
+                        exception: 'Mg > Al',
+                        elements: { 'Mg': 'Mg > Al', 'Al': 'Al < Mg' },
+                        reason: 'The electron removed from Al comes from a higher-energy 3p orbital, making it easier to remove compared to Mg\'s 3s electron.'
+                    },
+                    {
+                        exception: 'N > O',
+                        elements: { 'N': 'N > O', 'O': 'O < N' },
+                        reason: 'Nitrogen has a half-filled 2p³ configuration which is especially stable. Oxygen has paired electrons in its 2p⁴ configuration causing extra repulsion, so less energy is needed to remove an electron from O.'
+                    },
+                    {
+                        exception: 'P > S',
+                        elements: { 'P': 'P > S', 'S': 'S < P' },
+                        reason: 'Phosphorus has a half-filled 3p³ configuration which is especially stable. Sulfur has paired electrons in its 3p⁴ configuration causing extra repulsion, so less energy is needed to remove an electron from S.'
+                    }
+                ]
+            },
+            'Electron Gain Affinity': {
+                title: 'Electron Gain Affinity / Enthalpy',
+                items: [
+                    {
+                        exception: 'Cl > F  (more negative electron gain enthalpy)',
+                        elements: { 'Cl': 'Cl > F', 'F': 'F < Cl' },
+                        reason: 'The very small size of fluorine causes strong electron-electron repulsion in its compact 2p orbital, making electron gain less favorable compared to Cl\'s larger 3p orbital.'
+                    },
+                    {
+                        exception: 'Be & Mg  (unusually low electron gain enthalpy)',
+                        elements: { 'Be': 'Low EGA', 'Mg': 'Low EGA' },
+                        reason: 'Completely filled s-subshells (2s² for Be, 3s² for Mg) are stable configurations that resist gaining an additional electron.'
+                    },
+                    {
+                        exception: 'N  (unusually low electron gain enthalpy)',
+                        elements: { 'N': 'Low EGA' },
+                        reason: 'Nitrogen has a half-filled 2p³ subshell which is especially stable, making it unfavorable to gain an electron and disrupt this configuration.'
+                    },
+                    {
+                        exception: 'Noble gases  (positive / very low values)',
+                        elements: { 'He': '≈0 EGA', 'Ne': '≈0 EGA', 'Ar': '≈0 EGA', 'Kr': '≈0 EGA', 'Xe': '≈0 EGA', 'Rn': '≈0 EGA' },
+                        reason: 'Completely filled valence shells (ns²np⁶) are highly stable and resist gaining electrons, resulting in positive or very low electron gain enthalpy values.'
+                    }
+                ]
+            },
+            'Acidity of Oxides': {
+                title: 'Acidity of Oxides',
+                items: [
+                    {
+                        exception: 'Al₂O₃ is amphoteric  (not purely acidic)',
+                        elements: { 'Al': 'Al₂O₃: amphoteric' },
+                        reason: 'Al³⁺ has intermediate metallic and non-metallic character due to its position at the boundary, allowing Al₂O₃ to react with both acids and bases.'
+                    }
+                ]
+            },
+            'Melting Point': {
+                title: 'Melting Point',
+                items: [
+                    {
+                        exception: 'C  (exceptionally high melting point)',
+                        elements: { 'C': 'Highest MP' },
+                        reason: 'Carbon forms a covalent network solid (diamond) with extremely strong directional covalent bonds throughout the lattice, requiring immense energy to break.'
+                    },
+                    {
+                        exception: 'W  (highest m.p. among metals)',
+                        elements: { 'W': 'Highest metal MP' },
+                        reason: 'Tungsten has very strong metallic bonding due to a high number of unpaired d-electrons and small atomic size, giving it one of the highest melting points of all metals.'
+                    },
+                    {
+                        exception: 'Hg  (liquid at room temperature)',
+                        elements: { 'Hg': 'Liquid at RT!' },
+                        reason: 'Mercury has weak metallic bonding due to its fully filled 5d¹⁰6s² configuration and relativistic effects that contract the 6s orbital, resulting in a very low melting point.'
+                    },
+                    {
+                        exception: 'Noble gases  (extremely low melting points)',
+                        elements: { 'He': 'Lowest MP', 'Ne': 'Very low MP', 'Ar': 'Very low MP', 'Kr': 'Very low MP', 'Xe': 'Very low MP', 'Rn': 'Very low MP' },
+                        reason: 'Noble gases exist as monatomic particles held together only by very weak London dispersion forces, requiring minimal energy to melt.'
+                    }
+                ]
+            },
+            'Boiling Point': {
+                title: 'Boiling Point',
+                items: [
+                    {
+                        exception: 'He  (lowest boiling point)',
+                        elements: { 'He': 'Lowest BP' },
+                        reason: 'Helium has the weakest intermolecular forces (London dispersion) of all elements due to its smallest electron cloud, giving it the lowest boiling point of any element.'
+                    },
+                    {
+                        exception: 'C  (exceptionally high boiling point)',
+                        elements: { 'C': 'Highest BP' },
+                        reason: 'Carbon\'s covalent network structure (diamond / graphite) requires breaking extremely strong covalent bonds throughout the lattice to boil.'
+                    },
+                    {
+                        exception: 'W & Re  (very high boiling points)',
+                        elements: { 'W': 'Very high BP', 'Re': 'Very high BP' },
+                        reason: 'Both tungsten and rhenium have exceptionally strong metallic bonding due to high unpaired d-electron count and small atomic radii.'
+                    },
+                    {
+                        exception: 'Hg  (unusually low b.p. for a metal)',
+                        elements: { 'Hg': 'Low BP for metal' },
+                        reason: 'Weak metallic bonding in mercury (fully filled 5d¹⁰6s², relativistic contraction of 6s orbital) results in an unusually low boiling point for a metal.'
+                    }
+                ]
+            }
+        };
+
+        // ── Grid position calculation ──
+        function getGridPos(el) {
+            if (el.block === 'f') {
+                if (el.z >= 57 && el.z <= 71) return { col: el.z - 52, row: 10 };
+                if (el.z >= 89 && el.z <= 103) return { col: el.z - 84, row: 11 };
+            }
+            return { col: el.group + 1, row: el.period + 1 };
+        }
+
+        // ── State ──
+        let currentMode = 0;
+        let selectedCat = null;
+        let selectedProp = null;
+        let activeTypeFilter = null; // typeCode or null
+        let activeGroup = null; // groupNum or null
+        let selectedExcCat = null; // exceptions mode
+
+        // ── DOM refs ──
+        const grid = document.getElementById('ptGrid');
+        const legend = document.getElementById('legend');
+        const filterBar = document.getElementById('filterBar');
+        const propList = document.getElementById('propList');
+        const trendInfo = document.getElementById('trendInfo');
+        const trendDir = document.getElementById('trendDir');
+        const trendArrow = document.getElementById('trendArrow');
+        const popup = document.getElementById('elPopup');
+        const popupContent = document.getElementById('popupContent');
+        const popupClose = document.getElementById('popupClose');
+        const dialModes = document.querySelectorAll('.dial-mode');
+        const catBtns = document.querySelectorAll('.cat-btn');
+        const mnemonicBar = document.getElementById('mnemonicBar');
+        const groupClearBtn = document.getElementById('groupClearBtn');
+        const exceptionBar = document.getElementById('exceptionBar');
+        const exceptionInfoPanel = document.getElementById('excInfoPanel');
+
+        // ── Build Legend ──
+        function buildLegend() {
+            let html = TYPE_NAMES.map((n, i) =>
+                `<div class="legend-item" data-type="${i}" tabindex="0" role="button" aria-label="Filter ${n}">
+                    <div class="legend-dot" style="background:${TYPE_COLORS[i]}"></div>
+                    <span class="legend-txt">${n}</span>
+                </div>`
+            ).join('');
+            html += `<button class="legend-clear" id="legendClear">Clear Filter</button>`;
+            legend.innerHTML = html;
+
+            // Attach click handlers to legend items
+            legend.querySelectorAll('.legend-item').forEach(item => {
+                item.style.color = TYPE_COLORS[parseInt(item.dataset.type)];
+                item.addEventListener('click', () => {
+                    const typeCode = parseInt(item.dataset.type);
+                    if (activeTypeFilter === typeCode) {
+                        clearTypeFilter();
+                        return;
+                    }
+                    applyTypeFilter(typeCode);
+                });
+
+                // Keyboard support
+                item.addEventListener('keydown', e => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        item.click();
+                    }
+                });
+            });
+
+            // Clear button
+            document.getElementById('legendClear').addEventListener('click', clearTypeFilter);
+        }
+
+        function applyTypeFilter(typeCode) {
+            activeTypeFilter = typeCode;
+
+            // Reset active group highlight if any
+            clearGroupHighlight();
+
+            // Update legend visual
+            legend.querySelectorAll('.legend-item').forEach(item => {
+                const tc = parseInt(item.dataset.type);
+                item.classList.toggle('active', tc === typeCode);
+                if (tc !== typeCode) {
+                    item.classList.add('inactive');
+                } else {
+                    item.classList.remove('inactive');
+                }
+            });
+            document.getElementById('legendClear').classList.add('show');
+
+            // Close popup
+            closePopup();
+
+            // Update cells
+            document.querySelectorAll('.el-cell').forEach(cell => {
+                const cellType = parseInt(cell.dataset.type);
+                if (cellType === typeCode) {
+                    cell.classList.add('type-highlighted');
+                    cell.classList.remove('type-dimmed');
+                    cell.style.pointerEvents = '';
+                } else {
+                    cell.classList.add('type-dimmed');
+                    cell.classList.remove('type-highlighted');
+                    cell.style.pointerEvents = 'none';
+                }
+            });
+        }
+
+        function clearTypeFilter() {
+            activeTypeFilter = null;
+            legend.querySelectorAll('.legend-item').forEach(item => {
+                item.classList.remove('active', 'inactive');
+            });
+            const clearBtn = document.getElementById('legendClear');
+            if (clearBtn) clearBtn.classList.remove('show');
+
+            document.querySelectorAll('.el-cell').forEach(cell => {
+                cell.classList.remove('type-dimmed', 'type-highlighted');
+                cell.style.pointerEvents = '';
+            });
+        }
+
+        // ── Group Column Focus Sizing (Mode 3 / general) ──
+        function toggleGroupHighlight(groupNum) {
+            if (activeGroup === groupNum) {
+                clearGroupHighlight();
+                return;
+            }
+
+            activeGroup = groupNum;
+
+            // Reset type filters
+            clearTypeFilter();
+
+            // Highlight the group headers
+            grid.querySelectorAll('.lbl-group').forEach(lbl => {
+                const gNum = parseInt(lbl.textContent);
+                lbl.classList.toggle('active', gNum === groupNum);
+            });
+
+            // Set classes on cells and grid
+            grid.classList.add('group-highlight-active');
+            document.querySelectorAll('.el-cell').forEach(cell => {
+                const z = parseInt(cell.dataset.z);
+                const el = elements.find(e => e.z === z);
+                if (el && el.group === groupNum && el.block !== 'f') {
+                    cell.classList.add('highlighted-group-cell');
+                } else {
+                    cell.classList.remove('highlighted-group-cell');
+                }
+            });
+
+            // Show group clear button
+            if (groupClearBtn) groupClearBtn.style.display = 'block';
+
+            // Close popup
+            closePopup();
+
+            // Recalculate scaling to ensure space and centering
+            adjustScale();
+        }
+
+        function clearGroupHighlight() {
+            activeGroup = null;
+
+            grid.classList.remove('group-highlight-active');
+
+            grid.querySelectorAll('.lbl-group').forEach(lbl => {
+                lbl.classList.remove('active');
+            });
+
+            document.querySelectorAll('.el-cell').forEach(cell => {
+                cell.classList.remove('highlighted-group-cell');
+            });
+
+            if (groupClearBtn) groupClearBtn.style.display = 'none';
+
+            adjustScale();
+        }
+
+        buildLegend();
+
+        // Bind group focus clear button
+        if (groupClearBtn) {
+            groupClearBtn.addEventListener('click', clearGroupHighlight);
+        }
+
+        // ── Build Periodic Table Grid ──
+        function buildGrid() {
+            let html = '';
+
+            // Group labels (row 1)
+            html += '<div class="lbl"></div>';
+            for (let g = 1; g <= 18; g++) {
+                html += `<div class="lbl lbl-group" style="grid-column:${g + 1};grid-row:1">${g}</div>`;
+            }
+
+            // Period labels (col 1)
+            for (let p = 1; p <= 7; p++) {
+                html += `<div class="lbl lbl-period" style="grid-column:1;grid-row:${p + 1}">${p}</div>`;
+            }
+            // Empty labels for gap and f-block rows
+            for (let r = 9; r <= 11; r++) {
+                html += `<div class="lbl" style="grid-column:1;grid-row:${r}"></div>`;
+            }
+
+            // Placeholder cells for f-block indicators
+            html += `<div class="placeholder-cell" style="grid-column:4;grid-row:7">57-71</div>`;
+            html += `<div class="placeholder-cell" style="grid-column:4;grid-row:8">89-103</div>`;
+
+            // Block labels (last row)
+            html += `<div class="lbl" style="grid-column:1;grid-row:12"></div>`;
+            html += `<div class="lbl lbl-block s" style="grid-column:2/4;grid-row:12">s-block</div>`;
+            html += `<div class="lbl lbl-block d" style="grid-column:5/14;grid-row:12">d-block</div>`;
+            html += `<div class="lbl lbl-block p" style="grid-column:14/20;grid-row:12">p-block</div>`;
+            // f-block label under the f rows
+            html += `<div class="lbl lbl-block f" style="grid-column:5/20;grid-row:12">f-block</div>`;
+
+            // Element cells
+            elements.forEach(el => {
+                const pos = getGridPos(el);
+                const acroData = getAcronym(el);
+                const hasAcro = acroData ? 'has-acro' : 'no-acro';
+                html += `<div class="el-cell t-${el.typeCode} ${hasAcro}" 
+      data-z="${el.z}" data-type="${el.typeCode}" id="el-${el.z}"
+      style="grid-column:${pos.col};grid-row:${pos.row}"
+      tabindex="0" role="button" aria-label="${el.name}">
+      <span class="z-num">${el.z}</span>
+      <span class="el-sym">${el.sym}</span>
+      <span class="el-name">${el.name}</span>
+      <span class="acro-word">${acroData ? acroData.word : ''}</span>
+      <span class="acro-sym">${el.sym}</span>
+      <span class="exc-label"></span>
+      <div class="trend-overlay"></div>
+    </div>`;
+            });
+
+            grid.innerHTML = html;
+
+            // Bind click listeners to Group labels
+            grid.querySelectorAll('.lbl-group').forEach(lbl => {
+                lbl.addEventListener('click', () => {
+                    const groupNum = parseInt(lbl.textContent);
+                    toggleGroupHighlight(groupNum);
+                });
+            });
+        }
+
+        // Get acronym word for an element
+        function getAcronym(el) {
+            const g = el.group;
+            if (!ACRONYMS[g]) return null;
+            // Map element to index in its group column
+            let idx = -1;
+            const groupEls = elements.filter(e => e.group === g && e.block !== 'f').sort((a, b) => a.z - b.z);
+            for (let i = 0; i < groupEls.length; i++) {
+                if (groupEls[i].z === el.z) { idx = i; break; }
+            }
+            if (idx < 0 || idx >= ACRONYMS[g].length) return null;
+            return { word: ACRONYMS[g][idx] };
+        }
+
+        buildGrid();
+        buildExceptionBar();
+
+        // ── Mode Switching ──
+        function setMode(mode) {
+            currentMode = mode;
+            dialModes.forEach((d, i) => {
+                d.classList.toggle('active', i === mode);
+            });
+
+            grid.classList.remove('mode-acronym', 'mode-trends', 'mode-exceptions');
+
+            // Show/hide legend, filter bar, mnemonic bar, and exception bar
+            legend.style.display = mode === 0 ? 'flex' : 'none';
+            filterBar.classList.toggle('show', mode === 1);
+            if (mnemonicBar) mnemonicBar.style.display = mode === 2 ? 'flex' : 'none';
+            if (exceptionBar) exceptionBar.classList.toggle('show', mode === 3);
+
+            if (mode === 1) {
+                grid.classList.add('mode-trends');
+            }
+
+            if (mode === 2) {
+                grid.classList.add('mode-acronym');
+            }
+
+            if (mode === 3) {
+                grid.classList.add('mode-exceptions');
+            }
+
+            // Clear active type filtering
+            clearTypeFilter();
+
+            // Clear group highlighting
+            clearGroupHighlight();
+
+            // Clear trend overlays
+            if (mode !== 1) {
+                clearTrends();
+                selectedCat = null;
+                selectedProp = null;
+                propList.innerHTML = '';
+                catBtns.forEach(b => { b.className = 'cat-btn'; });
+                trendInfo.style.display = 'none';
+            }
+
+            // Clear exceptions
+            if (mode !== 3) {
+                clearExceptions();
+            }
+
+            // Close popup
+            closePopup();
+
+            // Recalculate scaling
+            adjustScale();
+        }
+
+        // Dial click
+        dialModes.forEach(d => {
+            d.addEventListener('click', () => setMode(parseInt(d.dataset.mode)));
+        });
+
+        // Dial scroll
+        document.getElementById('dial').addEventListener('wheel', e => {
+            e.preventDefault();
+            const dir = e.deltaY > 0 ? 1 : -1;
+            let next = currentMode + dir;
+            if (next < 0) next = 3;
+            if (next > 3) next = 0;
+            setMode(next);
+        }, { passive: false });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', e => {
+            if (e.key === '1') setMode(0);
+            if (e.key === '2') setMode(1);
+            if (e.key === '3') setMode(2);
+            if (e.key === '4') setMode(3);
+            if (e.key === 'Escape') closePopup();
+        });
+
+        // ── Mode 1: Element Popup ──
+        function showPopup(el, cellRect) {
+            const color = TYPE_COLORS[el.typeCode];
+            const typeName = TYPE_NAMES[el.typeCode];
+
+            popupContent.innerHTML = `
+    <div class="popup-z">Atomic Number ${el.z}</div>
+    <div class="popup-header">
+      <span class="popup-sym" style="color:${color};text-shadow:0 0 20px ${color}40">${el.sym}</span>
+      <span class="popup-name">${el.name}</span>
+    </div>
+    <div class="popup-grid">
+      <div class="popup-item">
+        <div class="popup-item-label">Atomic Mass</div>
+        <div class="popup-item-value">${el.mass} u</div>
+      </div>
+      <div class="popup-item">
+        <div class="popup-item-label">Atomic Radius</div>
+        <div class="popup-item-value">${el.radius} pm</div>
+      </div>
+      <div class="popup-item">
+        <div class="popup-item-label">Group</div>
+        <div class="popup-item-value">${el.group > 0 ? el.group : '—'}</div>
+      </div>
+      <div class="popup-item">
+        <div class="popup-item-label">Period</div>
+        <div class="popup-item-value">${el.period}</div>
+      </div>
+      <div class="popup-item">
+        <div class="popup-item-label">Block</div>
+        <div class="popup-item-value">${el.block.toUpperCase()}-block</div>
+      </div>
+      <div class="popup-item">
+        <div class="popup-item-label">Ionization Energy</div>
+        <div class="popup-item-value">${el.ie ? el.ie + ' kJ/mol' : '—'}</div>
+      </div>
+      <div class="popup-item">
+        <div class="popup-item-label">Electronegativity</div>
+        <div class="popup-item-value">${el.en ? el.en : '—'}</div>
+      </div>
+      <div class="popup-item full">
+        <div class="popup-item-label">Electronic Configuration</div>
+        <div class="popup-item-value" style="font-size:12px;letter-spacing:.5px">${el.config}</div>
+      </div>
+    </div>
+    <span class="popup-type-badge" style="background:${color}18;color:${color};border:1px solid ${color}40">${typeName}</span>
+  `;
+
+            // Show popup (Positioning is handled via CSS)
+            popup.style.display = 'block';
+            popup.style.borderColor = color + '30';
+        }
+
+        function closePopup() {
+            popup.style.display = 'none';
+        }
+        popupClose.addEventListener('click', closePopup);
+        document.addEventListener('click', e => {
+            if (!popup.contains(e.target) && !e.target.closest('.el-cell')) closePopup();
+        });
+
+        // ── Mode 2: Property Trends ──
+        catBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const cat = btn.dataset.cat;
+                // Toggle off if same cat
+                if (selectedCat === cat) {
+                    selectedCat = null;
+                    selectedProp = null;
+                    btn.className = 'cat-btn';
+                    propList.innerHTML = '';
+                    clearTrends();
+                    trendInfo.style.display = 'none';
+                    return;
+                }
+                selectedCat = cat;
+                selectedProp = null;
+                catBtns.forEach(b => b.className = 'cat-btn');
+                btn.classList.add('active-' + cat);
+                renderPropChips(cat);
+                clearTrends();
+                trendInfo.style.display = 'none';
+            });
+        });
+
+        function renderPropChips(cat) {
+            const props = PROP_CATS[cat];
+            const cls = cat === 'down' ? 'sel-down' : cat === 'across' ? 'sel-across' : 'sel-both';
+            propList.innerHTML = props.map(p =>
+                `<div class="prop-chip" data-prop="${p}" data-cat="${cat}">${p}</div>`
+            ).join('');
+
+            propList.querySelectorAll('.prop-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    const prop = chip.dataset.prop;
+                    const chipCat = chip.dataset.cat;
+                    // Toggle
+                    if (selectedProp === prop) {
+                        selectedProp = null;
+                        propList.querySelectorAll('.prop-chip').forEach(c => c.className = 'prop-chip');
+                        clearTrends();
+                        trendInfo.style.display = 'none';
+                        return;
+                    }
+                    selectedProp = prop;
+                    propList.querySelectorAll('.prop-chip').forEach(c => c.className = 'prop-chip');
+                    chip.classList.add(cls);
+                    applyTrend(chipCat, prop);
+                });
+            });
+        }
+
+        function clearTrends() {
+            document.querySelectorAll('.el-cell').forEach(cell => {
+                cell.classList.remove('show-trend', 'trend-max', 'trend-min');
+                cell.querySelector('.trend-overlay').style.background = '';
+            });
+        }
+
+        // ── Mode 3: Exceptions ──
+        function buildExceptionBar() {
+            if (!exceptionBar) return;
+            const chips = Object.keys(EXCEPTIONS).map(cat =>
+                `<button class="exc-chip" data-exc="${cat}">${cat}</button>`
+            ).join('');
+            exceptionBar.innerHTML = `<span class="exc-bar-label">Select a property to view its exceptions on the table:</span>${chips}`;
+
+            exceptionBar.querySelectorAll('.exc-chip').forEach(chip => {
+                chip.addEventListener('click', () => {
+                    const cat = chip.dataset.exc;
+                    if (selectedExcCat === cat) {
+                        selectedExcCat = null;
+                        chip.classList.remove('active');
+                        clearExceptions();
+                        return;
+                    }
+                    selectedExcCat = cat;
+                    exceptionBar.querySelectorAll('.exc-chip').forEach(c => c.classList.remove('active'));
+                    chip.classList.add('active');
+                    applyException(cat);
+                });
+            });
+        }
+
+        function applyException(cat) {
+            const data = EXCEPTIONS[cat];
+            if (!data) return;
+
+            // Build flat sym -> label map
+            const excMap = {};
+            data.items.forEach(item => {
+                Object.entries(item.elements).forEach(([sym, label]) => {
+                    excMap[sym] = label;
+                });
+            });
+
+            // Apply highlight/dim to cells
+            document.querySelectorAll('.el-cell').forEach(cell => {
+                const z = parseInt(cell.dataset.z);
+                const el = elements.find(e => e.z === z);
+                if (!el) return;
+                const excLabel = cell.querySelector('.exc-label');
+                if (excMap[el.sym] !== undefined) {
+                    cell.classList.add('exc-highlight');
+                    if (excLabel) excLabel.textContent = excMap[el.sym];
+                } else {
+                    cell.classList.remove('exc-highlight');
+                    if (excLabel) excLabel.textContent = '';
+                }
+            });
+
+            // Show info panel
+            showExcInfoPanel(data);
+            adjustScale();
+        }
+
+        function clearExceptions() {
+            selectedExcCat = null;
+            document.querySelectorAll('.el-cell').forEach(cell => {
+                cell.classList.remove('exc-highlight');
+                const excLabel = cell.querySelector('.exc-label');
+                if (excLabel) excLabel.textContent = '';
+            });
+            if (exceptionInfoPanel) exceptionInfoPanel.classList.remove('show');
+            if (exceptionBar) exceptionBar.querySelectorAll('.exc-chip').forEach(c => c.classList.remove('active'));
+            // Reset main's margin so table returns to original position
+            const mainEl = document.getElementById('main');
+            if (mainEl) mainEl.style.marginRight = '';
+            adjustScale();
+        }
+
+        function showExcInfoPanel(data) {
+            if (!exceptionInfoPanel) return;
+            document.getElementById('excInfoTitle').textContent = data.title + ' — Exceptions';
+            const itemsHTML = data.items.map(item =>
+                `<div class="exc-item-block">
+                    <div class="exc-item-label">${item.exception}</div>
+                    <div class="exc-item-reason">${item.reason}</div>
+                </div>`
+            ).join('');
+            document.getElementById('excInfoItems').innerHTML = itemsHTML;
+            // Push main content left to make room for the panel
+            const mainEl = document.getElementById('main');
+            if (mainEl) mainEl.style.marginRight = '310px';
+            exceptionInfoPanel.classList.add('show');
+            // Recalculate scale after margin transition has started
+            setTimeout(adjustScale, 20);
+        }
+
+        function applyTrend(cat, propName) {
+            const colorMap = {
+                down: 'rgba(0,230,118,',
+                across: 'rgba(255,64,129,',
+                both: 'rgba(255,171,0,'
+            };
+            const base = colorMap[cat];
+
+            const maxSyms = [];
+            const minSyms = [];
+
+            if (propName === 'Atomic Size' || propName === 'Atomic Radius') { maxSyms.push('Fr', 'Cs'); minSyms.push('He'); }
+            else if (propName === 'Metallic Character' || propName === 'Electropositivity') { maxSyms.push('Fr', 'Cs'); minSyms.push('F'); }
+            else if (propName === 'Ionisation Enthalpy') { maxSyms.push('He'); minSyms.push('Fr', 'Cs'); }
+            else if (propName === 'Electronegativity') { maxSyms.push('F'); minSyms.push('Fr', 'Cs'); }
+            else if (propName === 'Electron Gain Affinity' || propName === 'Electron Gain Enthalpy') { maxSyms.push('Cl'); minSyms.push('He', 'Ne', 'Ar', 'Kr', 'Xe', 'Rn'); }
+            else if (propName === 'Non-metallic Character') { maxSyms.push('F'); minSyms.push('Fr'); }
+            else if (propName === 'Oxidizing Agent') { maxSyms.push('F'); minSyms.push('Fr'); }
+            else if (propName === 'Reducing Agent') { maxSyms.push('Fr'); minSyms.push('F'); }
+            else if (propName === 'Basicity (Oxides)') { maxSyms.push('Fr', 'Cs'); minSyms.push('Cl'); }
+            else if (propName === 'Acidity (Oxides)') { maxSyms.push('Cl'); minSyms.push('Fr', 'Cs'); }
+            else if (propName === 'Shielding Effect') { maxSyms.push('Fr'); minSyms.push('He'); }
+            else if (propName === 'Effective Nuclear Charge') { maxSyms.push('F'); minSyms.push('H'); }
+            else if (propName === 'Melting Point') { maxSyms.push('W'); minSyms.push('He'); }
+            else if (propName === 'Boiling Point') { maxSyms.push('Re', 'W'); minSyms.push('He'); }
+
+            document.querySelectorAll('.el-cell').forEach(cell => {
+                const z = parseInt(cell.dataset.z);
+                const el = elements.find(e => e.z === z);
+                if (!el) return;
+
+                // Calculate gradient intensity based on position
+                let intensity = 0;
+                const pInt = (el.period - 1) / 6;
+                const gInt = el.group > 0 ? (el.group - 1) / 17 : 0;
+
+                if (cat === 'down') {
+                    intensity = pInt;
+                } else if (cat === 'across') {
+                    intensity = gInt;
+                } else {
+                    intensity = (pInt + gInt) / 2;
+                }
+
+                intensity = Math.max(0.04, Math.min(0.55, intensity * 0.55 + 0.04));
+
+                cell.classList.add('show-trend');
+                cell.classList.remove('trend-max', 'trend-min');
+
+                if (maxSyms.includes(el.sym)) {
+                    cell.classList.add('trend-max');
+                    cell.querySelector('.trend-overlay').style.background = `${base}0.8)`;
+                } else if (minSyms.includes(el.sym)) {
+                    cell.classList.add('trend-min');
+                    cell.querySelector('.trend-overlay').style.background = `${base}0.0)`;
+                } else {
+                    cell.querySelector('.trend-overlay').style.background = `${base}${intensity.toFixed(2)})`;
+                }
+            });
+
+            // Show trend info
+            trendInfo.style.display = 'flex';
+            const dirText = cat === 'down' ? 'Increases \u2193 Down Group' :
+                cat === 'across' ? 'Increases \u2192 Along Period' :
+                    'Increases \u2197 Both Directions';
+            trendDir.textContent = dirText;
+            trendDir.style.color = cat === 'down' ? 'var(--trend-down)' :
+                cat === 'across' ? 'var(--trend-across)' : 'var(--trend-both)';
+            trendArrow.className = 'trend-arrow ' + cat;
+        }
+
+        // ── Cell Click Handler ──
+        grid.addEventListener('click', e => {
+            const cell = e.target.closest('.el-cell');
+            if (!cell) return;
+            const z = parseInt(cell.dataset.z);
+            const el = elements.find(e => e.z === z);
+            if (!el) return;
+
+            if (currentMode === 0) {
+                showPopup(el, cell.getBoundingClientRect());
+            }
+        });
+
+        // Keyboard support for cells
+        grid.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                const cell = e.target.closest('.el-cell');
+                if (cell) {
+                    e.preventDefault();
+                    cell.click();
+                }
+            }
+        });
+
+        // ── Dynamic Responsive Scale-to-Fit ──
+        function adjustScale() {
+            const gridEl = document.getElementById('ptGrid');
+            const wrapEl = document.querySelector('.table-wrap');
+            if (!gridEl || !wrapEl) return;
+
+            // Reset scaling variables temporarily to get natural dimensions
+            gridEl.style.transform = 'none';
+            const gridWidth = gridEl.offsetWidth;
+            const gridHeight = gridEl.offsetHeight;
+
+            // Sidebar size info
+            const sidebar = document.getElementById('dial');
+            const sidebarWidth = sidebar ? sidebar.offsetWidth : 78;
+
+            // Header space based on mode
+            let headerHeight = 0;
+
+            if (currentMode === 0) {
+                const legendStyle = window.getComputedStyle(legend);
+                headerHeight =
+                    legend.offsetHeight +
+                    parseFloat(legendStyle.marginTop || 0) +
+                    parseFloat(legendStyle.marginBottom || 0);
+            } else if (currentMode === 1) {
+                const filterStyle = window.getComputedStyle(filterBar);
+                headerHeight =
+                    filterBar.offsetHeight +
+                    parseFloat(filterStyle.marginTop || 0) +
+                    parseFloat(filterStyle.marginBottom || 0);
+            } else if (currentMode === 3 && exceptionBar) {
+                const excBarStyle = window.getComputedStyle(exceptionBar);
+                headerHeight =
+                    exceptionBar.offsetHeight +
+                    parseFloat(excBarStyle.marginTop || 0) +
+                    parseFloat(excBarStyle.marginBottom || 0);
+            }
+
+            // Buffers
+            const main = document.getElementById("main");
+            const mainStyle = getComputedStyle(main);
+
+            const paddingX =
+                parseFloat(mainStyle.paddingLeft) +
+                parseFloat(mainStyle.paddingRight);
+
+            // Extra right padding in exceptions mode to avoid overlap with side panel
+            const excPanelWidth = (currentMode === 3 && exceptionInfoPanel && exceptionInfoPanel.classList.contains('show')) ? 310 : 0;
+            const paddingY = 60;
+
+            // Available space
+            const availWidth = window.innerWidth - sidebarWidth - paddingX - excPanelWidth;
+            const availHeight = window.innerHeight - headerHeight - paddingY;
+
+            // Scale
+            let scale = Math.min(
+                availWidth / gridWidth,
+                availHeight / gridHeight
+            );
+
+            scale = Math.min(scale, 1.3);
+            scale = Math.max(0.2, scale);
+
+            let translateX = 0;
+
+            if (activeGroup !== null) {
+                const activeHeader = gridEl.querySelector('.lbl-group.active');
+
+                if (activeHeader) {
+                    const headerCenterX =
+                        activeHeader.offsetLeft +
+                        (activeHeader.offsetWidth / 2);
+
+                    translateX =
+                        (availWidth / 2) / scale -
+                        headerCenterX;
+                }
+            }
+
+            gridEl.style.transformOrigin = "top left";
+            gridEl.style.transform =
+                `translateX(${translateX}px) scale(${scale})`;
+
+            wrapEl.style.width = `${gridWidth * scale}px`;
+            wrapEl.style.height = `${gridHeight * scale}px`;
+        }
+
+
+        // Add resize and orientation listeners
+        window.addEventListener('resize', adjustScale);
+        window.addEventListener('orientationchange', adjustScale);
+
+        // ── Initialize ──
+        setMode(0);
+        // Delay slightly to ensure fonts/CSS are fully resolved before sizing calculation
+        setTimeout(adjustScale, 50);
+    </script>
+    <div class="made-by">
+        Made by Daksh
+    </div>
+</body>
+
+</html>
